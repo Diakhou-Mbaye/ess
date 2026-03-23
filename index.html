@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Accueil | SEN PHARMACIE</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <header class="site-header">
+    <div class="header-inner">
+      <a href="index.html" class="logo">💊 SEN PHARMACIE</a>
+      <nav>
+        <ul class="nav-links">
+          <li><a href="index.html">Accueil</a></li>
+          <li><a href="catalogue.html">Catalogue</a></li>
+          <li><a href="commande.html">Panier <span id="cart-count" class="cart-count" style="display:none;">0</span></a></li>
+          <li><a href="docteurs.html">Docteurs</a></li>
+          <li><a href="contact.html">Contact</a></li>
+          <li><a href="login.html" class="cart-link" id="nav-login">Connexion</a></li>
+          <li><a href="admin.html" class="cart-link">Admin</a></li>
+        </ul>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <section class="hero">
+      <h1>Bienvenue chez SEN PHARMACIE</h1>
+      <p>Votre santé, notre priorité. Médicaments, conseils et horaires des docteurs au même endroit.</p>
+      <div class="search-box-hero">
+        <input type="search" id="hero-search" placeholder="Rechercher un médicament..." aria-label="Recherche">
+        <a href="catalogue.html" class="btn btn-accent" id="hero-search-btn">Rechercher</a>
+      </div>
+    </section>
+
+    <div class="container">
+      <h2 class="page-title">Découvrez nos services</h2>
+      <div class="grid grid-3">
+        <a href="catalogue.html" class="card medicament-card">
+          <div class="card-body">
+            <h3>💊 Catalogue</h3>
+            <p>Consultez tous nos médicaments avec prix et disponibilité. Recherche et filtres par catégorie.</p>
+            <span class="btn btn-primary">Voir le catalogue</span>
+          </div>
+        </a>
+        <a href="docteurs.html" class="card medicament-card">
+          <div class="card-body">
+            <h3>👨‍⚕️ Horaires des docteurs</h3>
+            <p>Planning des consultations : généralistes, pédiatres, spécialistes. Jours et heures.</p>
+            <span class="btn btn-primary">Voir les horaires</span>
+          </div>
+        </a>
+        <a href="contact.html" class="card medicament-card">
+          <div class="card-body">
+            <h3>📞 Contact & Renseignements</h3>
+            <p>Une question sur un médicament ? Appelez-nous, WhatsApp ou envoyez un message.</p>
+            <span class="btn btn-primary">Nous contacter</span>
+          </div>
+        </a>
+      </div>
+
+      <h2 class="page-title mt-2">Médicaments en vedette</h2>
+      <div class="grid grid-4" id="featured-meds"></div>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <p>© SEN PHARMACIE — Votre pharmacie de confiance. Tous droits réservés.</p>
+    <p class="mt-1"><a href="contact.html">Contact</a> · <a href="catalogue.html">Catalogue</a> · <a href="docteurs.html">Docteurs</a></p>
+  </footer>
+
+  <script src="js/data.js"></script>
+  <script src="js/app.js"></script>
+  <script>
+    (function () {
+      var meds = getMedicaments().slice(0, 4);
+      var html = '';
+      meds.forEach(function (m) {
+        html += '<div class="card medicament-card"><div class="card-body">';
+        html += '<h3>' + escapeHtml(m.nom) + '</h3>';
+        html += '<p class="price">' + formatPrice(m.prix) + '</p>';
+        html += '<p class="stock' + (m.stock < 10 ? ' low' : '') + '">Stock : ' + m.stock + '</p>';
+        html += '<a href="catalogue.html?id=' + m.id + '" class="btn btn-primary btn-sm">Voir</a>';
+        html += '</div></div>';
+      });
+      document.getElementById('featured-meds').innerHTML = html || '<p class="text-center">Aucun médicament pour le moment.</p>';
+
+      var heroSearch = document.getElementById('hero-search');
+      var heroBtn = document.getElementById('hero-search-btn');
+      if (heroSearch && heroBtn) {
+        heroBtn.addEventListener('click', function () {
+          var q = heroSearch.value.trim();
+          if (q) window.location.href = 'catalogue.html?q=' + encodeURIComponent(q);
+        });
+        heroSearch.addEventListener('keypress', function (e) {
+          if (e.key === 'Enter') heroBtn.click();
+        });
+      }
+    })();
+    function formatPrice(n) { return (n || 0).toLocaleString('fr-FR') + ' FCFA'; }
+    function escapeHtml(s) { var d = document.createElement('div'); d.textContent = s; return d.innerHTML; }
+  </script>
+</body>
+</html>
