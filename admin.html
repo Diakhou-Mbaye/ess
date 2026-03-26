@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Admin | SEN PHARMACIE</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <header class="site-header">
+    <div class="header-inner">
+      <a href="index.html" class="logo">💊 SEN PHARMACIE</a>
+      <nav>
+        <ul class="nav-links">
+          <li><a href="index.html">Accueil</a></li>
+          <li><a href="catalogue.html">Catalogue</a></li>
+          <li><a href="commande.html">Panier <span id="cart-count" class="cart-count" style="display:none;"></span></a></li>
+          <li><a href="docteurs.html">Docteurs</a></li>
+          <li><a href="contact.html">Contact</a></li>
+          <li><a href="login.html" class="cart-link" id="nav-login">Connexion</a></li>
+          <li><a href="admin.html" class="cart-link">Admin</a></li>
+        </ul>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container">
+    <h1 class="page-title">🔐 Tableau de bord Admin</h1>
+
+    <div class="stats-grid" id="stats-grid"></div>
+
+    <div class="admin-section">
+      <h2>Gestion des médicaments</h2>
+      <button type="button" class="btn btn-primary btn-sm mb-2" id="btn-add-med">+ Ajouter un médicament</button>
+      <div class="table-responsive">
+        <table class="admin-table">
+          <thead>
+            <tr>
+              <th>Nom</th>
+              <th>Prix (FCFA)</th>
+              <th>Stock</th>
+              <th>Catégorie</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody id="admin-meds-body"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="admin-section">
+      <h2>Commandes</h2>
+      <table class="admin-table">
+        <thead>
+          <tr>
+            <th>N°</th>
+            <th>Client</th>
+            <th>Téléphone</th>
+            <th>Total</th>
+            <th>Statut</th>
+            <th>Date</th>
+          </tr>
+        </thead>
+        <tbody id="admin-orders-body"></tbody>
+      </table>
+    </div>
+  </main>
+
+  <!-- Modal Ajout / Modif médicament -->
+  <div id="med-modal" style="display:none; position:fixed; inset:0; background: rgba(0,0,0,0.5); z-index:200; align-items:center; justify-content:center;" class="modal-overlay">
+    <div class="auth-box" style="max-width:500px; margin:2rem;">
+      <h2 id="med-modal-title">Ajouter un médicament</h2>
+      <form id="med-form">
+        <input type="hidden" id="med-id">
+        <div class="form-group">
+          <label for="med-nom">Nom *</label>
+          <input type="text" id="med-nom" class="form-control" required>
+        </div>
+        <div class="form-group">
+          <label for="med-description">Description</label>
+          <input type="text" id="med-description" class="form-control">
+        </div>
+        <div class="form-group">
+          <label for="med-prix">Prix (FCFA) *</label>
+          <input type="number" id="med-prix" class="form-control" required min="0" step="1">
+        </div>
+        <div class="form-group">
+          <label for="med-stock">Stock *</label>
+          <input type="number" id="med-stock" class="form-control" required min="0" step="1">
+        </div>
+        <div class="form-group">
+          <label for="med-categorie">Catégorie</label>
+          <input type="text" id="med-categorie" class="form-control" placeholder="Ex: Antalgiques, Antibiotiques">
+        </div>
+        <button type="submit" class="btn btn-primary">Enregistrer</button>
+        <button type="button" class="btn btn-outline" id="med-modal-close">Annuler</button>
+      </form>
+    </div>
+  </div>
+
+  <footer class="site-footer">
+    <p>© SEN PHARMACIE — Admin</p>
+  </footer>
+
+  <script src="js/data.js"></script>
+  <script src="js/app.js"></script>
+  <script>
+    (function () {
+      var medsBody = document.getElementById('admin-meds-body');
+      var ordersBody = document.getElementById('admin-orders-body');
+      var statsGrid = document.getElementById('stats-grid');
+      var modal = document.getElementById('med-modal');
+      var medForm = document.getElementById('med-form');
+      var medModalTitle = document.getElementById('med-modal-title');
+      var medModalClose = document.getElementById('med-modal-close');
+
+      function formatPrice(n) { return (n || 0).toLocaleString('fr-FR'); }
+      function escapeHtml(s) { var d = document.createElement('div'); d.textContent = s; return d.innerHTML; }
+
+      function refreshMeds() {
+        var meds = getMedicaments();
+        medsBody.innerHTML = meds.map(function (m) {
+          var stockClass = m.stock < 10 ? ' style="color:var(--danger);font-weight:600;"' : '';
+          return '<tr><td>' + escapeHtml(m.nom) + '</td><td>' + formatPrice(m.prix) + '</td><td' + stockClass + '>' + m.stock + '</td><td>' + escapeHtml(m.categorie || '-') + '</td><td><button type="button" class="btn btn-sm btn-outline edit-med" data-id="' + m.id + '">Modifier</button> <button type="button" class="btn btn-sm btn-danger delete-med" data-id="' + m.id + '">Supprimer</button></td></tr>';
+        }).join('');
+        medsBody.querySelectorAll('.edit-med').forEach(function (btn) {
+          btn.addEventListener('click', function () { openMedModal(parseInt(this.getAttribute('data-id'), 10)); });
+        });
+        medsBody.querySelectorAll('.delete-med').forEach(function (btn) {
+          btn.addEventListener('click', function () {
+            if (confirm('Supprimer ce médicament ?')) {
+              var id = parseInt(this.getAttribute('data-id'), 10);
+              var arr = getMedicaments().filter(function (m) { return m.id !== id; });
+              setMedicaments(arr);
+              refreshMeds();
+              refreshStats();
+            }
+          });
+        });
+      }
+
+      function refreshOrders() {
+        var orders = getOrders();
+        ordersBody.innerHTML = orders.slice().reverse().map(function (o) {
+          var d = new Date(o.date);
+          var dateStr = d.toLocaleDateString('fr-FR') + ' ' + d.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
+          return '<tr><td>' + o.id + '</td><td>' + escapeHtml(o.user_nom) + '</td><td>' + escapeHtml(o.user_telephone || '-') + '</td><td>' + formatPrice(o.total) + ' FCFA</td><td>' + escapeHtml(o.statut) + '</td><td>' + dateStr + '</td></tr>';
+        }).join('') || '<tr><td colspan="6">Aucune commande.</td></tr>';
+      }
+
+      function refreshStats() {
+        var meds = getMedicaments();
+        var orders = getOrders();
+        var lowStock = meds.filter(function (m) { return m.stock < 10 && m.stock > 0; }).length;
+        var outOfStock = meds.filter(function (m) { return m.stock <= 0; }).length;
+        statsGrid.innerHTML = '<div class="stat-card"><span class="number">' + meds.length + '</span><span class="label">Médicaments</span></div>' +
+          '<div class="stat-card"><span class="number">' + orders.length + '</span><span class="label">Commandes</span></div>' +
+          '<div class="stat-card"><span class="number">' + lowStock + '</span><span class="label">Stock faible (&lt;10)</span></div>' +
+          '<div class="stat-card"><span class="number">' + outOfStock + '</span><span class="label">Rupture</span></div>';
+      }
+
+      function openMedModal(id) {
+        if (id) {
+          var m = getMedicaments().find(function (x) { return x.id === id; });
+          if (m) {
+            medModalTitle.textContent = 'Modifier le médicament';
+            document.getElementById('med-id').value = m.id;
+            document.getElementById('med-nom').value = m.nom;
+            document.getElementById('med-description').value = m.description || '';
+            document.getElementById('med-prix').value = m.prix;
+            document.getElementById('med-stock').value = m.stock;
+            document.getElementById('med-categorie').value = m.categorie || '';
+          }
+        } else {
+          medModalTitle.textContent = 'Ajouter un médicament';
+          document.getElementById('med-id').value = '';
+          medForm.reset();
+        }
+        modal.style.display = 'flex';
+      }
+
+      document.getElementById('btn-add-med').addEventListener('click', function () { openMedModal(null); });
+      medModalClose.addEventListener('click', function () { modal.style.display = 'none'; });
+      modal.addEventListener('click', function (e) { if (e.target === modal) modal.style.display = 'none'; });
+
+      medForm.addEventListener('submit', function (e) {
+        e.preventDefault();
+        var idVal = document.getElementById('med-id').value;
+        var meds = getMedicaments();
+        var nom = document.getElementById('med-nom').value.trim();
+        var description = document.getElementById('med-description').value.trim();
+        var prix = parseInt(document.getElementById('med-prix').value, 10) || 0;
+        var stock = parseInt(document.getElementById('med-stock').value, 10) || 0;
+        var categorie = document.getElementById('med-categorie').value.trim() || null;
+        if (idVal) {
+          var idx = meds.findIndex(function (m) { return m.id === parseInt(idVal, 10); });
+          if (idx >= 0) {
+            meds[idx] = Object.assign({}, meds[idx], { nom, description, prix, stock, categorie });
+          }
+        } else {
+          var newId = meds.length ? Math.max.apply(null, meds.map(function (m) { return m.id; })) + 1 : 1;
+          meds.push({ id: newId, nom, description, prix, stock, categorie });
+        }
+        setMedicaments(meds);
+        modal.style.display = 'none';
+        refreshMeds();
+        refreshStats();
+      });
+
+      refreshStats();
+      refreshMeds();
+      refreshOrders();
+    })();
+  </script>
+</body>
+</html>

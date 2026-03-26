@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Horaires des docteurs | SEN PHARMACIE</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <header class="site-header">
+    <div class="header-inner">
+      <a href="index.html" class="logo">💊 SEN PHARMACIE</a>
+      <nav>
+        <ul class="nav-links">
+          <li><a href="index.html">Accueil</a></li>
+          <li><a href="catalogue.html">Catalogue</a></li>
+          <li><a href="commande.html">Panier <span id="cart-count" class="cart-count" style="display:none;"></span></a></li>
+          <li><a href="docteurs.html">Docteurs</a></li>
+          <li><a href="contact.html">Contact</a></li>
+          <li><a href="login.html" class="cart-link" id="nav-login">Connexion</a></li>
+          <li><a href="admin.html" class="cart-link">Admin</a></li>
+        </ul>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container">
+    <h1 class="page-title">👨‍⚕️ Horaires des docteurs</h1>
+    <p class="mb-2">Consultez les jours et heures de consultation des médecins partenaires de la pharmacie.</p>
+    <div class="grid grid-2" id="docteurs-list"></div>
+  </main>
+
+  <footer class="site-footer">
+    <p>© SEN PHARMACIE — Docteurs. <a href="contact.html">Contact</a></p>
+  </footer>
+
+  <script src="js/data.js"></script>
+  <script src="js/app.js"></script>
+  <script>
+    (function () {
+      var list = getDocteurs();
+      var html = '';
+      list.forEach(function (d) {
+        html += '<div class="card"><div class="doctor-card">';
+        html += '<div class="icon">👨‍⚕️</div>';
+        html += '<div><h3>' + escapeHtml(d.nom) + '</h3>';
+        html += '<p class="specialty">' + escapeHtml(d.specialite) + '</p>';
+        html += '<p class="schedule">' + escapeHtml(d.jour) + ' — ' + escapeHtml(d.heure) + '</p></div>';
+        html += '</div></div>';
+      });
+      document.getElementById('docteurs-list').innerHTML = html;
+      function escapeHtml(s) { var d = document.createElement('div'); d.textContent = s; return d.innerHTML; }
+    })();
+  </script>
+</body>
+</html>

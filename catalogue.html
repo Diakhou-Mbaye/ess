@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Catalogue | SEN PHARMACIE</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <header class="site-header">
+    <div class="header-inner">
+      <a href="index.html" class="logo">💊 SEN PHARMACIE</a>
+      <nav>
+        <ul class="nav-links">
+          <li><a href="index.html">Accueil</a></li>
+          <li><a href="catalogue.html">Catalogue</a></li>
+          <li><a href="commande.html">Panier <span id="cart-count" class="cart-count" style="display:none;">0</span></a></li>
+          <li><a href="docteurs.html">Docteurs</a></li>
+          <li><a href="contact.html">Contact</a></li>
+          <li><a href="login.html" class="cart-link" id="nav-login">Connexion</a></li>
+          <li><a href="admin.html" class="cart-link">Admin</a></li>
+        </ul>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container">
+    <h1 class="page-title">Catalogue des médicaments</h1>
+    <div class="toolbar">
+      <input type="search" id="search-input" class="search-input" placeholder="Rechercher un médicament..." aria-label="Recherche">
+      <select id="filter-category" class="filter-select" aria-label="Catégorie">
+        <option value="Tous">Tous</option>
+      </select>
+    </div>
+    <div class="grid grid-2" id="catalogue-list"></div>
+    <p id="no-results" class="text-center mt-2" style="display:none; color: var(--text-muted);">Aucun médicament trouvé.</p>
+  </main>
+
+  <footer class="site-footer">
+    <p>© SEN PHARMACIE — Catalogue. <a href="contact.html">Contact</a></p>
+  </footer>
+
+  <script src="js/data.js"></script>
+  <script src="js/app.js"></script>
+  <script>
+    (function () {
+      var searchInput = document.getElementById('search-input');
+      var filterCategory = document.getElementById('filter-category');
+      var listEl = document.getElementById('catalogue-list');
+      var noResults = document.getElementById('no-results');
+
+      function formatPrice(n) { return (n || 0).toLocaleString('fr-FR') + ' FCFA'; }
+      function escapeHtml(s) { var d = document.createElement('div'); d.textContent = s; return d.innerHTML; }
+
+      var categories = getCategories();
+      categories.forEach(function (cat) {
+        var opt = document.createElement('option');
+        opt.value = cat;
+        opt.textContent = cat;
+        filterCategory.appendChild(opt);
+      });
+
+      function render(medicaments) {
+        noResults.style.display = medicaments.length ? 'none' : 'block';
+        var html = '';
+        medicaments.forEach(function (m) {
+          var stockClass = m.stock < 10 ? ' low' : '';
+          var disabled = m.stock <= 0;
+          html += '<div class="card medicament-card"><div class="card-body">';
+          html += '<h3>' + escapeHtml(m.nom) + '</h3>';
+          if (m.description) html += '<p style="font-size:0.9rem;color:var(--text-muted);">' + escapeHtml(m.description) + '</p>';
+          html += '<p class="price">' + formatPrice(m.prix) + '</p>';
+          html += '<p class="stock' + stockClass + '">Stock : ' + m.stock + (m.categorie ? ' · ' + escapeHtml(m.categorie) : '') + '</p>';
+          html += '<button type="button" class="btn btn-primary btn-sm add-to-cart" data-id="' + m.id + '" ' + (disabled ? 'disabled' : '') + '>';
+          html += disabled ? 'Rupture' : 'Ajouter au panier';
+          html += '</button>';
+          html += '</div></div>';
+        });
+        listEl.innerHTML = html;
+
+        listEl.querySelectorAll('.add-to-cart').forEach(function (btn) {
+          btn.addEventListener('click', function () {
+            var id = parseInt(this.getAttribute('data-id'), 10);
+            addToCart(id, 1);
+            this.textContent = 'Ajouté ✓';
+            setTimeout(function () { render(getMedicaments()); }, 500);
+          });
+        });
+      }
+
+      function refresh() {
+        var meds = getMedicaments();
+        var q = (new URLSearchParams(window.location.search)).get('q') || (searchInput && searchInput.value) || '';
+        var cat = filterCategory ? filterCategory.value : 'Tous';
+        var filtered = filterMedicaments(meds, q, cat === 'Tous' ? null : cat);
+        render(filtered);
+      }
+
+      if (searchInput) {
+        searchInput.addEventListener('input', refresh);
+        var qParam = (new URLSearchParams(window.location.search)).get('q');
+        if (qParam) searchInput.value = qParam;
+      }
+      if (filterCategory) filterCategory.addEventListener('change', refresh);
+      refresh();
+    })();
+  </script>
+</body>
+</html>
